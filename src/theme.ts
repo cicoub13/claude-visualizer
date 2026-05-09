@@ -1,0 +1,31 @@
+export const theme = {
+  bg: '#F0EEE6',
+  surface: '#FAF9F5',
+  ink: '#1F1F1E',
+  inkSoft: '#6B6B68',
+  primary: '#D97757',
+  primaryDark: '#B85C40',
+  agentActive: '#D97757',
+  agentDone: '#8C7355',
+  toolRead: '#E2A87B',
+  toolWrite: '#D97757',
+  toolBash: '#A65A40',
+  toolMcp: '#7C5C44',
+  toolOther: '#B5A89A',
+  fileRead: '#9E8B73',
+  fileWrite: '#D97757',
+  link: 'rgba(217, 119, 87, 0.22)',
+  linkTool: 'rgba(217, 119, 87, 0.55)',
+};
+
+export const layout = {
+  agentRadius: 135,
+  toolRadius: 240,
+  fileRadius: 345,
+  jitterAngle: 0.45,
+  jitterRadius: 20,
+  agentSize: 36,
+  toolSize: 20,
+  fileWidth: 110,
+  fileHeight: 28,
+};
