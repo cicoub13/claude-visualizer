@@ -1,6 +1,7 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { startDemoStream } from './demo.js';
 
 const PORT = 3001;
 
@@ -46,8 +47,13 @@ function findLatestSessionLog(projectFilter) {
 // --- CLI argument parsing ---
 const args = process.argv.slice(2);
 const listFlag = args.includes('--list');
+const demoMode = args.includes('--demo');
 const projectIndex = args.indexOf('--project');
 const projectFilter = projectIndex !== -1 ? args[projectIndex + 1] : null;
+
+if (demoMode && projectFilter) {
+  console.warn('Warning: --project is ignored in --demo mode.');
+}
 
 if (listFlag) {
   const projects = listProjects();
@@ -184,18 +190,30 @@ const server = http.createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
 
+    const emit = (ev) => res.write(`data: ${JSON.stringify(ev)}\n\n`);
+    const keepalive = setInterval(() => res.write(': ping\n\n'), 20_000);
+
+    if (demoMode) {
+      const cleanup = startDemoStream(emit);
+      req.on('close', () => {
+        cleanup();
+        clearInterval(keepalive);
+        res.end();
+      });
+      return;
+    }
+
     const logPath = findLatestSessionLog(projectFilter);
     if (!logPath) {
       console.log('No session log found — waiting for events.');
       res.write(': no log found, waiting\n\n');
-      req.on('close', () => res.end());
+      req.on('close', () => { clearInterval(keepalive); res.end(); });
       return;
     }
 
     const state = { currentSidechainAgentId: null, sessionStart: Date.now() };
     let offset = fs.statSync(logPath).size;
     let lineBuffer = '';
-    const emit = (ev) => res.write(`data: ${JSON.stringify(ev)}\n\n`);
 
     const drain = () => {
       let stat;
@@ -217,7 +235,6 @@ const server = http.createServer((req, res) => {
     };
 
     const watcher = fs.watch(logPath, { persistent: true }, drain);
-    const keepalive = setInterval(() => res.write(': ping\n\n'), 20_000);
 
     req.on('close', () => {
       watcher.close();
@@ -239,6 +256,10 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Claude Code Visualizer Server running on port ${PORT}`);
+  if (demoMode) {
+    console.log('Demo mode active — streaming synthetic events.');
+    return;
+  }
   if (projectFilter) console.log(`Project filter: "${projectFilter}"`);
   const logPath = findLatestSessionLog(projectFilter);
   if (logPath) {

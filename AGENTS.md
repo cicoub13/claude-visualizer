@@ -46,7 +46,10 @@ npm run dev      # Frontend on :5173
 ```bash
 node server/index.js --list                    # List available projects
 node server/index.js --project <name>          # Target a specific project
+node server/index.js --demo                    # Synthetic event loop (no real session needed)
 ```
+
+The demo scenario lives in `server/demo.js` — edit it to change the scripted run.
 
 ## Do not modify without reason
 

@@ -14,9 +14,8 @@ function seededRandom(seed: string): number {
   return (h % 10000) / 10000;
 }
 
-function ringPos(id: string, index: number, total: number, radius: number) {
-  const base = total > 1 ? (index / total) * Math.PI * 2 - Math.PI / 2 : 0;
-  const angle = base + (seededRandom(id) - 0.5) * layout.jitterAngle;
+function ringPos(id: string, radius: number) {
+  const angle = seededRandom(id + '_angle') * Math.PI * 2;
   const r = radius + (seededRandom(id + '_r') - 0.5) * layout.jitterRadius * 2;
   return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
 }
@@ -37,8 +36,8 @@ const Scene: React.FC<SceneProps> = ({ events }) => {
   const agentNodes = useMemo(() => {
     const filtered = events.filter(e => e.type === 'agent_spawn' || e.type === 'agent_complete');
     return filtered.map((e, i) => {
-      const id = (e.data as { id?: string }).id || `agent-${i}`;
-      const pos = ringPos(id, i, filtered.length, layout.agentRadius);
+      const id = (e.data as { id?: string }).id || e.uuid || `agent-${e.timestamp}`;
+      const pos = ringPos(id, layout.agentRadius);
       return {
         id,
         name: (e.data as { name?: string }).name || `Agent ${i + 1}`,
@@ -51,10 +50,10 @@ const Scene: React.FC<SceneProps> = ({ events }) => {
 
   const toolNodes = useMemo(() => {
     const filtered = events.filter(e => e.type === 'tool_call');
-    return filtered.map((e, i) => {
-      const id = `tool-${i}`;
+    return filtered.map((e) => {
+      const id = e.uuid || `tool-${e.timestamp}`;
       const callId = (e.data as { id?: string }).id;
-      const pos = ringPos(id, i, filtered.length, layout.toolRadius);
+      const pos = ringPos(id, layout.toolRadius);
       return {
         id,
         callId,
@@ -68,9 +67,9 @@ const Scene: React.FC<SceneProps> = ({ events }) => {
 
   const fileNodes = useMemo(() => {
     const filtered = events.filter(e => e.type === 'file_operation');
-    return filtered.map((e, i) => {
-      const id = `file-${i}`;
-      const pos = ringPos(id, i, filtered.length, layout.fileRadius);
+    return filtered.map((e) => {
+      const id = e.uuid || `file-${e.timestamp}`;
+      const pos = ringPos(id, layout.fileRadius);
       return {
         id,
         path: (e.data as { path?: string }).path || '/unknown',

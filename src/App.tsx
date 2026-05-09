@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Scene from './components/Scene';
 import ControlPanel from './components/ControlPanel';
 import { SessionEvent } from './types';
@@ -10,11 +10,15 @@ const App: React.FC = () => {
   const [events, setEvents] = useState<SessionEvent[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const isPausedRef = useRef(false);
+
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
 
   useEffect(() => {
     const es = new EventSource('http://localhost:3001/api/events');
     es.onopen = () => setIsConnected(true);
     es.onmessage = (e) => {
+      if (isPausedRef.current) return;
       try {
         const eventData: SessionEvent = JSON.parse(e.data);
         eventData.receivedAt = Date.now();
